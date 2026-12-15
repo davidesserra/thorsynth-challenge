@@ -1,0 +1,40 @@
+// ===== RIGID registration: MRI (fixed) <- CT (moving) =====
+(FixedInternalImagePixelType "float")
+(MovingInternalImagePixelType "float")
+(FixedImageDimension 3)
+(MovingImageDimension 3)
+(UseDirectionCosines "true")
+
+(Registration "MultiResolutionRegistration")
+(Interpolator "BSplineInterpolator")
+(BSplineInterpolationOrder 1)
+(ResampleInterpolator "FinalBSplineInterpolator")
+(Resampler "DefaultResampler")
+(FixedImagePyramid "FixedSmoothingImagePyramid")
+(MovingImagePyramid "MovingSmoothingImagePyramid")
+(Optimizer "AdaptiveStochasticGradientDescent")
+
+// Rigid = 3 rotations + 3 translations
+(Transform "EulerTransform")
+(AutomaticScalesEstimation "true")
+(AutomaticTransformInitialization "true")
+(AutomaticTransformInitializationMethod "CenterOfGravity")
+(HowToCombineTransforms "Compose")
+
+// Multimodal metric
+(Metric "AdvancedMattesMutualInformation")
+(NumberOfHistogramBins 32)
+
+(NumberOfResolutions 4)
+(MaximumNumberOfIterations 500)
+(ImageSampler "RandomCoordinate")
+(NumberOfSpatialSamples 4096)
+(NewSamplesEveryIteration "true")
+(ErodeMask "false")
+
+// Output
+(FinalBSplineInterpolationOrder 1)
+(DefaultPixelValue -1024)
+(WriteResultImage "true")
+(ResultImageFormat "nii.gz")
+(ResultImagePixelType "short")

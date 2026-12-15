@@ -1,0 +1,30 @@
+# Python / tooling
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.env
+*.log
+.idea/
+.vscode/
+.DS_Store
+
+# Never commit medical images, transforms, containers or local outputs
+*.nii
+*.nii.gz
+*.nrrd
+*.mha
+*.mhd
+*.dcm
+*.tfm
+*.sif
+data/
+outputs/
+releases/

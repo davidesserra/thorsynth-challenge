@@ -1,0 +1,3 @@
+ID,mri_path,ct_br40_path,ct_bl60_path,output_root
+CASE001,/path/to/CASE001/mri.nii.gz,/path/to/CASE001/ct_br40.nii.gz,/path/to/CASE001/ct_bl60.nii.gz,/path/to/preproc_output
+CASE002,/path/to/CASE002/mri.nii.gz,/path/to/CASE002/ct_br40.nii.gz,/path/to/CASE002/ct_bl60.nii.gz,/path/to/preproc_output

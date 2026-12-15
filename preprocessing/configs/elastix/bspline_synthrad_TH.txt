@@ -1,0 +1,70 @@
+// ===== DEFORMABLE B-spline registration (thorax), initialised from the rigid result =====
+// Copy of configs/param_def_mr_TH.txt from SynthRAD2025
+// (https://github.com/SynthRAD2025/preprocessing), with 3 changes for this
+// pipeline, marked [ThorSynth]. Everything else is identical to the original.
+// MRI = fixed, CT = moving (as in SynthRAD).
+
+(FixedInternalImagePixelType "float")
+(MovingInternalImagePixelType "float")
+(FixedImageDimension 3)
+(MovingImageDimension 3)
+(UseDirectionCosines "true")
+
+(Registration "MultiMetricMultiResolutionRegistration")
+(Interpolator "BSplineInterpolator")
+(ResampleInterpolator "FinalBSplineInterpolator")
+(Resampler "DefaultResampler")
+(FixedImagePyramid "FixedRecursiveImagePyramid")
+(MovingImagePyramid "MovingRecursiveImagePyramid")
+(Optimizer "AdaptiveStochasticGradientDescent")
+(Transform "BSplineTransform")
+
+// Mutual information + bending energy (smoothness) + rigidity penalty.
+// Without a rigidity image (FixedRigidityImageName/MovingRigidityImageName not
+// set, as in SynthRAD) the rigidity penalty applies to the whole volume:
+// it acts as a second global regulariser, not only on bone.
+(Metric "AdvancedMattesMutualInformation" "TransformBendingEnergyPenalty" "TransformRigidityPenalty")
+(Metric0Weight 1)
+(Metric1Weight 50)
+(Metric2Weight 2)
+
+// Control-point grid: 10 mm at the final resolution (in mm, independent of voxel size).
+(GridSpacingSchedule 4 2 1)
+(FinalGridSpacingInPhysicalUnits 10)
+(HowToCombineTransforms "Compose")
+(NumberOfHistogramBins 100)
+
+// [ThorSynth] Pyramid: downsampling factors in VOXELS (x y z per level).
+// SynthRAD uses "4 4 4  2 2 2  1 1 1" on 1x1x3 mm voxels. Here the native MRI grid is kept,
+// often with thick slices: z is downsampled less, so the volume is not reduced
+// to a few slices. For near-isotropic MRI (slices <= 1.5 mm) use 4 4 4  2 2 2  1 1 1.
+(NumberOfResolutions 3)
+(ImagePyramidSchedule 4 4 2  2 2 1  1 1 1)
+(MaximumNumberOfIterations 500 300 200)
+
+// Regular-grid sampling (in voxels) at each resolution.
+(Sampler "RandomSampler")
+(NumberOfSpatialSamples 4096)
+(NewSamplesEveryIteration "true")
+(ImageSampler "Grid")
+(SampleGridSpacing 4 2 1)
+(SampleRegionSize 100)
+(UseRandomSampleRegion "true")
+(MaximumNumberOfSamplingAttempts 5)
+(RequiredRatioOfValidSamples 0.05)
+
+// Cubic interpolation during optimisation and final resampling.
+// With cubic interpolation the CT can slightly exceed [-1024, 3071]: 03_finalize.py clips it.
+(BSplineInterpolationOrder 3)
+(FinalBSplineInterpolationOrder 3)
+
+(ShowExactMetricValue "false")
+(WriteTransformParametersEachResolution "true")
+
+// [ThorSynth] -1024 instead of -1000, consistent with ct_br40_clip.nii.gz and 03_finalize.py.
+(DefaultPixelValue -1024)
+(WriteResultImage "true")
+(ResultImagePixelType "short")
+(ResultImageFormat "nii.gz")
+// [ThorSynth] Third change: body masks on both MRI and CT
+// (-fMask and -mMask in 02_register.sh); SynthRAD uses the MRI mask only.

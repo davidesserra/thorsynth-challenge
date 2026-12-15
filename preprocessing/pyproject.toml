@@ -1,0 +1,42 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "thorsynth-pp"
+version = "0.1.0"
+description = "Preprocessing and helper utilities for the ThorSynth ISBI 2027 challenge"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "GPL-3.0-or-later" }
+authors = [
+  { name = "ThorSynth organizers" },
+]
+dependencies = [
+  "numpy>=1.24",
+  "SimpleITK>=2.3",
+  "matplotlib>=3.7",
+  "scipy>=1.10",
+]
+
+[project.optional-dependencies]
+segmentation = [
+  "TotalSegmentator",
+]
+dicom = [
+  "pydicom>=2.4",
+]
+dev = [
+  "pytest>=7.4",
+  "scipy>=1.10",
+]
+
+[project.scripts]
+thorsynth-check-geometry = "thorsynth_pp.cli:check_submission_geometry_main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

@@ -1,0 +1,4 @@
+ID,split,source_dir
+TS0001,train,/path/to/outputs/TS0001
+TS0002,val,/path/to/outputs/TS0002
+TS0003,test,/path/to/outputs/TS0003

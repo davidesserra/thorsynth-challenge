@@ -1,0 +1,14 @@
+numpy>=1.24
+SimpleITK>=2.3
+matplotlib>=3.7
+scipy>=1.10
+pytest>=7.4
+
+# Organizer pipeline (body masks)
+# TotalSegmentator
+
+# Registration uses elastix CLI (not pip): install from
+# https://github.com/SuperElastix/elastix/releases
+
+# Optional: DICOM conversion (Dixon water selection)
+# pydicom>=2.4
