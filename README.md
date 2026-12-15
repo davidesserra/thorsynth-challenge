@@ -10,7 +10,8 @@ You do **not** need to run anything in this repository to take part: the trainin
 
 1. **Get the data** — see the [challenge website](https://thorsynth.github.io/).
 2. **Understand the data** — what each file contains and how the pairs were built: [`preprocessing/README.md`](preprocessing/README.md#released-training-data).
-3. **Check your submission** — every synthetic CT must have the same geometry as its input MRI:
+3. **Optional: use your own registration** — the pairs are rigidly aligned; you may deform them with any method. An elastix example and practical notes: [`preprocessing/README.md`](preprocessing/README.md#using-your-own-registration).
+4. **Check your submission** — every synthetic CT must have the same geometry as its input MRI:
 
    ```bash
    pip install -e preprocessing
@@ -22,7 +23,7 @@ You do **not** need to run anything in this repository to take part: the trainin
 
 | Path | Contents |
 |------|----------|
-| [`preprocessing/`](preprocessing/) | How the training pairs were built (rigid CT→MRI registration on the native MRI grid), elastix parameter files, submission geometry checker |
+| [`preprocessing/`](preprocessing/) | How the training pairs were built (rigid CT→MRI registration on the native MRI grid), deformable registration example for participants, elastix parameter files, submission geometry checker |
 | `metrics/` | Image similarity and HU metrics — *coming soon* |
 | `evaluation/` | Scoring and ranking — *coming soon* |
 

@@ -23,12 +23,12 @@ TRAIN_FILES = [
     "mri.nii.gz",
     "ct_br40.nii.gz",
     "ct_bl60.nii.gz",
-    "mask.nii.gz",
-    "common_mask.nii.gz",
+    "mri_mask.nii.gz",
+    "overlap_mask.nii.gz",
 ]
 VAL_TEST_FILES = [
     "mri.nii.gz",
-    "mask.nii.gz",
+    "mri_mask.nii.gz",
 ]
 
 

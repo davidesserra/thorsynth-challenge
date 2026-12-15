@@ -4,15 +4,15 @@
 Everything that is a model input is derived from the MRI only, so it is prepared
 identically for training, validation and test cases:
 
-    mask        = mri_body AND mri_fov                     (MRI only)
-    crop box    = bounding box of mask + margin (mm)       (MRI only)
-    mri         = original MRI (not N4), cropped, intensities unchanged
+    mri_mask     = mri_body AND mri_fov                    (MRI only)
+    crop box     = bounding box of mri_mask + margin (mm) (MRI only)
+    mri          = original MRI (not N4), cropped, intensities unchanged
 
 The CT targets (training only) are restricted to the region where both images
 have valid data:
 
-    common_mask = mask AND ct_body_{rig|def}
-    ct_*        = clipped to [-1024, 3071], -1024 outside common_mask
+    overlap_mask = mri_mask AND ct_body_{rig|def}
+    ct_*         = clipped to [-1024, 3071], -1024 outside overlap_mask
 
 Example:
   python scripts/organizers/03_finalize.py --case /path/to/CASE001/work
@@ -81,13 +81,13 @@ def main(argv: list[str] | None = None) -> int:
         out = final_root / v
         common = mask & (arr(case / "out" / f"ct_body_{v}.nii.gz") > 0)
         write(mri, np.float32, out / "mri.nii.gz")
-        write(mask.astype(np.uint8), np.uint8, out / "mask.nii.gz")
-        write(common.astype(np.uint8), np.uint8, out / "common_mask.nii.gz")
+        write(mask.astype(np.uint8), np.uint8, out / "mri_mask.nii.gz")
+        write(common.astype(np.uint8), np.uint8, out / "overlap_mask.nii.gz")
         write(ct(case / "out" / f"ct_br40_{v}.nii.gz", common), np.int16, out / "ct_br40.nii.gz")
         bl60 = case / "out" / f"ct_bl60_{v}.nii.gz"
         if bl60.is_file():
             write(ct(bl60, common), np.int16, out / "ct_bl60.nii.gz")
-        print(f"{v}: {out}  mask={int(mask.sum())}  common={int(common.sum())}  "
+        print(f"{v}: {out}  mri_mask={int(mask.sum())}  overlap_mask={int(common.sum())}  "
               f"crop={[s.stop - s.start for s in sl[::-1]]}")
 
     print(f"Finalize done: {final_root}/rig/")
