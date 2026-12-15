@@ -23,10 +23,12 @@ TRAIN_FILES = [
     "mri.nii.gz",
     "ct_br40.nii.gz",
     "ct_bl60.nii.gz",
-    "body_mask.nii.gz",
+    "mask.nii.gz",
+    "common_mask.nii.gz",
 ]
 VAL_TEST_FILES = [
     "mri.nii.gz",
+    "mask.nii.gz",
 ]
 
 
@@ -60,9 +62,6 @@ def main(argv: list[str] | None = None) -> int:
         for name in files:
             src_file = source / name
             if not src_file.is_file():
-                if split == "train" and name == "body_mask.nii.gz":
-                    logger.warning("Missing optional %s for %s", name, case_id)
-                    continue
                 raise FileNotFoundError(f"Missing {src_file}")
             shutil.copy2(src_file, dest / name)
             logger.info("Copied %s -> %s", src_file, dest / name)

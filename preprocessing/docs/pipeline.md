@@ -23,7 +23,8 @@ i.e. a FWHM that brings the CT resolution to the MRI spacing. Mean HU is unchang
 - CT body: TotalSegmentator `-ta body` → `body`
 - MRI body: TotalSegmentator `-ta body_mr` → `body_trunc` ∪ `body_extremities`
 - MRI field of view: MRI body without a few edge axial slices (`--edge-slices`, default 3)
-- Final mask: MRI body ∩ MRI field of view ∩ registered CT body
+- MRI mask (`mask.nii.gz`): MRI body ∩ MRI field of view. MRI only, so it is available for validation and test inputs too
+- Common mask (`common_mask.nii.gz`, training only): MRI mask ∩ registered CT body
 
 ## Registration
 
@@ -38,12 +39,17 @@ i.e. a FWHM that brings the CT resolution to the MRI spacing. Mean HU is unchang
 
 ## Finalize
 
-Outside the final mask: CT = −1024, MRI = 0. CTs are clipped to [−1024, 3071] and saved as `int16`. Volumes are cropped to the mask with a margin.
+Model inputs depend on the MRI only, so they are prepared identically in every split (as in SynthRAD2025):
+
+- crop box = bounding box of the MRI mask + 20 mm (`--margin-mm`);
+- the MRI is cropped and otherwise unchanged (not masked, not N4-corrected).
+
+CT targets are clipped to [−1024, 3071], set to −1024 outside the common mask and saved as `int16`.
 
 ## Outputs per case
 
 ```text
-work/final/rig/   mri, ct_br40, ct_bl60, body_mask (as released)
+work/final/rig/   mri, mask, ct_br40, ct_bl60, common_mask (as released)
 work/final/def/   same, after B-spline registration (only with --deformable)
 work/reg/         elastix transform parameters
 ```
