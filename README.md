@@ -2,7 +2,7 @@
 
 Code for the [ThorSynth](https://thorsynth.github.io/) challenge (ISBI 2027): synthetic thoracic CT from 3T Dixon MRI, with two photon-counting CT targets (Br40 soft-tissue kernel, Bl60 lung kernel).
 
-This repository makes the challenge data preparation transparent and reproducible.
+This repository makes the challenge data preparation and evaluation transparent and reproducible.
 
 ## For participants
 
@@ -19,13 +19,15 @@ You do **not** need to run anything in this repository to take part: the trainin
      --sct /path/to/sCT.nii.gz --mri /path/to/input_mri.nii.gz
    ```
 
+5. **Metrics (reference)** — Codabench ranking uses MAE, |ME| and SSIM (plus report-only PSNR / Pearson). See [`metrics/README.md`](metrics/README.md) and the [Codabench page](https://www.codabench.org/competitions/18768/).
+
 ## Contents
 
 | Path | Contents |
 |------|----------|
 | [`preprocessing/`](preprocessing/) | How the training pairs were built (rigid CT→MRI registration on the native MRI grid), deformable registration example for participants, elastix parameter files, submission geometry checker |
-| `metrics/` | Image similarity and HU metrics — *coming soon* |
-| `evaluation/` | Scoring and ranking — *coming soon* |
+| [`metrics/`](metrics/) | Reference metric implementations (MAE, ME, SSIM; PSNR/Pearson report-only; ROI mean/percentiles) |
+| [`evaluation/`](evaluation/) | Dual-DIR scoring harness and RankThenMean ranking (Codabench-oriented; no private GT shipped) |
 
 ## Contact
 
@@ -34,7 +36,7 @@ Challenge website: [thorsynth.github.io](https://thorsynth.github.io/).
 
 ## Acknowledgements
 
-The deformable elastix parameters are adapted from [SynthRAD2025](https://github.com/SynthRAD2025/preprocessing).
+The deformable elastix parameters are adapted from [SynthRAD2025](https://github.com/SynthRAD2025/preprocessing). Image-metric helpers were adapted from SynthRAD2025/metrics and rewritten to match the ThorSynth Codabench specification.
 
 ## License
 

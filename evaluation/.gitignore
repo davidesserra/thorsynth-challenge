@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+.venv/
+.DS_Store
+output/
+input/*
+!input/.gitkeep
+ground_truth/*
+!ground_truth/.gitkeep
+!ground_truth/README.md
+*.egg-info/
+.pytest_cache/
