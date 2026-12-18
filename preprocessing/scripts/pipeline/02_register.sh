@@ -14,7 +14,7 @@
 #   bash scripts/pipeline/02_register.sh <case_work_dir> [ct_bl60.nii.gz]
 #
 # Env:
-#   RIGID_ONLY=1   — rigid only (default; matches the training release). 0 = rigid + B-spline.
+#   RIGID_ONLY=1   — rigid only (default of the pipeline). 0 = rigid + B-spline.
 #   FORCE=1        — redo elastix even if TransformParameters exist.
 #   BSPLINE=path   — override B-spline parameter file (ignored if RIGID_ONLY=1)
 #

@@ -90,7 +90,7 @@ def mri_n4(mri: sitk.Image, shrink: int = 4) -> sitk.Image:
 
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--mri", required=True, help="Original MRI NIfTI (also kept for release)")
+    p.add_argument("--mri", required=True, help="Original MRI NIfTI (copied unchanged into --out)")
     p.add_argument("--ct-br40", required=True, help="Br40 / soft-kernel CT in HU")
     p.add_argument("--out", required=True, help="Work directory for this case")
     p.add_argument("--ct-seg", default=None, help="Existing TotalSegmentator body output dir (CT)")

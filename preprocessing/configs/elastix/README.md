@@ -4,11 +4,11 @@ Used by `scripts/pipeline/02_register.sh` (elastix / transformix command line, e
 
 | File | Role |
 | --- | --- |
-| `rigid.txt` | Rigid CT→MRI (MRI fixed), used for the training release |
+| `rigid.txt` | Rigid CT→MRI (MRI fixed), default of the pipeline |
 | `bspline_synthrad_TH.txt` | Optional B-spline registration after the rigid one (SynthRAD2025 thorax parameters, changes marked `[ThorSynth]`) |
 
 ```bash
-# Rigid only (as released)
+# Rigid only (default)
 bash scripts/pipeline/02_register.sh <case_work_dir> <ct_bl60.nii.gz>
 
 # Rigid + B-spline

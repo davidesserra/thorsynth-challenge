@@ -6,12 +6,12 @@ This repository makes the challenge data preparation transparent and reproducibl
 
 ## For participants
 
-You do **not** need to run anything in this repository to take part: the training pairs are released already aligned.
+The training data are released in **native form**: the Dixon water MRI (full field of view), the Br40 CT and the Bl60 CT, each on its own grid, not aligned. This repository contains the organizers' recommended pipeline to build training pairs from them. Every step may be changed or skipped.
 
-1. **Get the data** — see the [challenge website](https://thorsynth.github.io/).
-2. **Understand the data** — what each file contains and how the pairs were built: [`preprocessing/README.md`](preprocessing/README.md#released-training-data).
-3. **Optional: use your own registration** — the pairs are rigidly aligned; you may deform them with any method. An elastix example and practical notes: [`preprocessing/README.md`](preprocessing/README.md#using-your-own-registration).
-4. **Check your submission** — every synthetic CT must have the same geometry as its input MRI:
+1. **Get the data:** see the [challenge website](https://thorsynth.github.io/). What each file contains: [`preprocessing/README.md`](preprocessing/README.md#released-data).
+2. **Build training pairs:** crop (the same crop used for the validation and test MRIs), rigid alignment, anti-aliasing and resampling onto the MRI grid, optional deformable registration, masks: [`preprocessing/README.md`](preprocessing/README.md#recommended-pipeline).
+3. **Restrict your loss to `overlap_mask`:** only voxels where a reference CT exists are evaluated. Why and how: [`preprocessing/README.md`](preprocessing/README.md#masks-and-loss). With your own registration: [`preprocessing/README.md`](preprocessing/README.md#using-your-own-registration).
+4. **Check your submission:** every synthetic CT must have the same geometry as its input MRI:
 
    ```bash
    pip install -e preprocessing
@@ -23,7 +23,7 @@ You do **not** need to run anything in this repository to take part: the trainin
 
 | Path | Contents |
 |------|----------|
-| [`preprocessing/`](preprocessing/) | How the training pairs were built (rigid CT→MRI registration on the native MRI grid), deformable registration example for participants, elastix parameter files, submission geometry checker |
+| [`preprocessing/`](preprocessing/) | Recommended pipeline from the native images to training pairs (crop, rigid and optional deformable CT→MRI registration on the native MRI grid, masks), elastix parameter files, submission geometry checker |
 | `metrics/` | Image similarity and HU metrics — *coming soon* |
 | `evaluation/` | Scoring and ranking — *coming soon* |
 

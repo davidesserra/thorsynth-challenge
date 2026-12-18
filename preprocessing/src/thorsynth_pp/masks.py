@@ -40,7 +40,7 @@ def body_mask_from_ct(
 ) -> sitk.Image:
     """Estimate a body outline from a CT using a simple HU threshold.
 
-    Simple threshold-based helper. The released data use TotalSegmentator
+    Simple threshold-based helper. The pipeline uses TotalSegmentator
     body masks instead (see scripts/pipeline/01_prepare.py).
     """
     logger = log or LOGGER

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Run prepare -> anti-alias -> register -> finalize for one case (generic paths).
 #
-# Default registration matches the public release: RIGID ONLY.
+# Default registration: RIGID ONLY.
 # Pass --deformable for rigid + B-spline (also writes final/def/).
 #
 # Usage:
