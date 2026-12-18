@@ -16,7 +16,7 @@ have valid data:
                    (recommended; --no-ct-masking keeps the values outside it)
 
 Example:
-  python scripts/organizers/03_finalize.py --case /path/to/CASE001/work
+  python scripts/pipeline/03_finalize.py --case /path/to/CASE001/work
 """
 
 from __future__ import annotations

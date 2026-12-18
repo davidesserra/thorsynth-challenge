@@ -5,7 +5,7 @@
 # Pass --deformable for rigid + B-spline (also writes final/def/).
 #
 # Usage:
-#   bash scripts/organizers/run_case.sh \
+#   bash scripts/pipeline/run_case.sh \
 #     --case-id CASE001 \
 #     --mri /path/mri.nii.gz \
 #     --ct-br40 /path/ct_br40.nii.gz \

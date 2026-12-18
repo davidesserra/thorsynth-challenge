@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""Prepare native images BEFORE registration (organizer step).
+"""Prepare the native images before registration (pipeline step 1).
 
 Pipeline:
   - CT Br40: TotalSegmentator task ``body`` -> body mask; clip HU; set outside body to -1024
   - MRI: N4 bias correction (registration only); TotalSegmentator ``body_mr``;
     build body + FOV masks (drop edge slices)
 
-Released training MRI remains the ORIGINAL (not N4). N4 is written only as
+The MRI used downstream remains the ORIGINAL (not N4). N4 is written only as
 ``mri_n4.nii.gz`` for elastix.
 
 Example:
-  python scripts/organizers/01_prepare.py \\
+  python scripts/pipeline/01_prepare.py \\
     --mri /path/mri.nii.gz --ct-br40 /path/ct_br40.nii.gz \\
     --out /path/to/CASE001/work --device gpu
 """

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Anti-aliased CT inputs for transformix (organizer step, after prepare, before register).
+"""Anti-aliased CT inputs for transformix (pipeline step, after prepare, before register).
 
-The released CTs are resampled from the native photon-counting grid (Br40 ~0.65 mm,
+The CTs are resampled from the native photon-counting grid (Br40 ~0.65 mm,
 Bl60 ~0.35 mm in-plane, ~0.7 mm slices) onto the native MRI grid (~0.86 x 0.86 x 3 mm).
 Downsampling without a low-pass filter folds fine detail and noise into coarse, spurious
 grain (aliasing), strongest for the sharp Bl60 kernel. This step smooths each CT in its
@@ -30,7 +30,7 @@ Registration itself (elastix) still uses ct_br40_clip.nii.gz; only the resamplin
 for Br40; Bl60 still comes from the native grid).
 
 Example:
-  python scripts/organizers/02a_antialias.py --work /path/CASE001/work \\
+  python scripts/pipeline/02a_antialias.py --work /path/CASE001/work \\
     --ct-bl60 /path/CASE001/nifti/ct_bl60.nii.gz
 """
 

@@ -80,7 +80,7 @@ def work(tmp_path: Path, synthetic_mri: sitk.Image) -> Path:
 
 @pytest.mark.parametrize("no_masking", [False, True])
 def test_finalize(work: Path, no_masking: bool):
-    finalize = _load(SCRIPTS / "organizers" / "03_finalize.py")
+    finalize = _load(SCRIPTS / "pipeline" / "03_finalize.py")
     argv = ["--case", str(work), "--margin-mm", "6"] + (["--no-ct-masking"] if no_masking else [])
     assert finalize.main(argv) == 0
     out = work / "final" / "rig"
