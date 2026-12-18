@@ -34,23 +34,13 @@ Details, formulas and parameter files: [`docs/pipeline.md`](docs/pipeline.md).
 
 The training pairs are only rigidly aligned: some non-rigid misalignment remains (breathing depth, heart, positioning). **You are free to use any registration** (or none) to build your training pairs, starting from the released files; state the one you used in your method description.
 
-A ready-to-use example deforms a released pair with elastix (B-spline parameters adapted from SynthRAD2025, [`configs/elastix/bspline_synthrad_TH.txt`](configs/elastix/bspline_synthrad_TH.txt)):
-
-```bash
-pip install -e preprocessing          # numpy, SimpleITK; elastix 5.x on PATH
-python preprocessing/scripts/participants/register_deformable.py \
-  --case /path/to/train/case_001 --out /path/to/my_pairs/case_001
-# optional: --param my_params.txt [more.txt ...]  (your own elastix parameter files)
-```
-
-It registers Br40 to the MRI (N4-corrected for the registration only) inside `overlap_mask`, applies the same deformation to Br40, Bl60 and `overlap_mask`, and writes them on the MRI grid next to the unchanged `mri.nii.gz`.
+The recommended deformable registration is part of the pipeline below: `run_case.sh --deformable` runs elastix rigid + B-spline (parameters adapted from SynthRAD2025, [`configs/elastix/bspline_synthrad_TH.txt`](configs/elastix/bspline_synthrad_TH.txt)) directly on the native images and writes `final/def/`. The CTs are interpolated only once.
 
 Things to keep in mind with any method:
 
-- **Restrict the similarity metric to `overlap_mask`.** Outside it the CT was set to −1024 (CT table, body parts outside the CT field of view): that border does not exist in the MRI and would mislead the registration.
-- **Warp `overlap_mask` with the same deformation** (nearest neighbour) and intersect it with `mri_mask`, so your loss uses the deformed valid region.
+- **Restrict the similarity metric to the body.** Outside it the CT is set to −1024 (CT table): that border does not exist in the MRI and would mislead the registration.
+- **Warp the CT body mask with the same deformation** (nearest neighbour) and intersect it with `mri_mask`, so your loss uses the deformed valid region.
 - **Use the same deformation for both kernels:** Br40 and Bl60 come from the same acquisition.
-- **The released CTs are already resampled once** onto the MRI grid; deforming them interpolates them again, which slightly smooths fine texture (most visible in Bl60). Native CTs are not distributed at the moment.
 
 ## Rebuilding pairs (organizers)
 
@@ -81,7 +71,7 @@ Many cases: list them in a CSV (see [`examples/example_config.csv`](examples/exa
 configs/elastix/        rigid and B-spline parameter files
 docs/pipeline.md        pipeline details
 examples/               CSV templates (placeholder paths)
-scripts/participants/   check_submission_geometry, register_deformable
+scripts/participants/   check_submission_geometry
 scripts/organizers/     pipeline: convert_dicom, 01_prepare, 02a_antialias, 02_register, 03_finalize,
                         run_case.sh, batch_from_csv, qc_case, package_release
 src/thorsynth_pp/       shared helpers (I/O, geometry, intensity, masks, validation)
