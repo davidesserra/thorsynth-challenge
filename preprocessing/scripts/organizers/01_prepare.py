@@ -30,6 +30,8 @@ import SimpleITK as sitk
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 
+from thorsynth_pp.masks import mri_fov_mask  # noqa: E402
+
 
 def to_image(arr: np.ndarray, ref: sitk.Image, dtype=np.uint8) -> sitk.Image:
     img = sitk.GetImageFromArray(arr.astype(dtype))
@@ -84,16 +86,6 @@ def mri_n4(mri: sitk.Image, shrink: int = 4) -> sitk.Image:
     n4.Execute(small, small_mask)
     log_bias = n4.GetLogBiasFieldAsImage(img)
     return img / sitk.Exp(log_bias)
-
-
-def mri_fov_mask(body: np.ndarray, edge_slices: int = 3) -> np.ndarray:
-    """Body mask with axial edge slices removed (FOV reliability)."""
-    fov = body.copy()
-    z = np.where(body.any(axis=(1, 2)))[0]
-    if edge_slices > 0 and len(z) > 2 * edge_slices:
-        fov[: z[0] + edge_slices] = 0
-        fov[z[-1] - edge_slices + 1 :] = 0
-    return fov
 
 
 def main(argv: list[str] | None = None) -> int:
