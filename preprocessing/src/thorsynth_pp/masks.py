@@ -40,8 +40,8 @@ def body_mask_from_ct(
 ) -> sitk.Image:
     """Estimate a body outline from a CT using a simple HU threshold.
 
-    Simple threshold-based helper. The released data use TotalSegmentator
-    body masks instead (see scripts/organizers/01_prepare.py).
+    Simple threshold-based helper. The pipeline uses TotalSegmentator
+    body masks instead (see scripts/pipeline/01_prepare.py).
     """
     logger = log or LOGGER
     mask = sitk.BinaryThreshold(
@@ -144,3 +144,49 @@ def mask_image(
     if image.GetSize() != mask.GetSize():
         raise ValueError("image and mask must have the same size")
     return sitk.Mask(image, sitk.Cast(mask, sitk.sitkUInt8), outsideValue=float(outside_value))
+
+
+# --- Masks of the recommended pipeline -------------------------------------------------
+# Boolean numpy arrays in (z, y, x) order, as returned by sitk.GetArrayFromImage.
+#
+#   mri_mask     = MRI body AND MRI field of view           (MRI only: every split)
+#   overlap_mask = mri_mask AND CT body aligned to the MRI  (training only)
+
+
+def mri_fov_mask(body: np.ndarray, edge_slices: int = 3) -> np.ndarray:
+    """MRI body without its first and last ``edge_slices`` axial slices (unreliable FOV edges)."""
+    fov = body.copy()
+    z = np.where(body.any(axis=(1, 2)))[0]
+    if edge_slices > 0 and len(z) > 2 * edge_slices:
+        fov[: z[0] + edge_slices] = 0
+        fov[z[-1] - edge_slices + 1 :] = 0
+    return fov
+
+
+def mri_mask(body: np.ndarray, fov: np.ndarray) -> np.ndarray:
+    """Body within the MRI field of view. Depends on the MRI only."""
+    return (body > 0) & (fov > 0)
+
+
+def overlap_mask(mri_mask: np.ndarray, ct_body_on_mri: np.ndarray) -> np.ndarray:
+    """Where both MRI and CT have valid data.
+
+    ``ct_body_on_mri`` is the CT body mask after the CT has been aligned to the MRI
+    (rigid, deformable or your own registration) and resampled onto the MRI grid
+    with nearest-neighbour interpolation.
+    """
+    if mri_mask.shape != ct_body_on_mri.shape:
+        raise ValueError(f"shape mismatch: mri_mask {mri_mask.shape} vs CT body {ct_body_on_mri.shape}")
+    return (mri_mask > 0) & (ct_body_on_mri > 0)
+
+
+def ct_target(ct_hu: np.ndarray, mask: Optional[np.ndarray] = None) -> np.ndarray:
+    """CT as a training target: int16 HU in [-1024, 3071]; -1024 outside ``mask`` if given.
+
+    Recommended with ``mask = overlap_mask``: outside it the CT has no MRI counterpart
+    (CT table, body outside either field of view). Restrict the loss to the same mask.
+    """
+    x = np.rint(np.clip(ct_hu.astype(np.float32), -1024, 3071))
+    if mask is not None:
+        x[~(mask > 0)] = -1024
+    return x.astype(np.int16)

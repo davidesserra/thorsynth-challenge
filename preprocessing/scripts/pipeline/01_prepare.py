@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""Prepare native images BEFORE registration (organizer step).
+"""Prepare the native images before registration (pipeline step 1).
 
 Pipeline:
   - CT Br40: TotalSegmentator task ``body`` -> body mask; clip HU; set outside body to -1024
   - MRI: N4 bias correction (registration only); TotalSegmentator ``body_mr``;
     build body + FOV masks (drop edge slices)
 
-Released training MRI remains the ORIGINAL (not N4). N4 is written only as
+The MRI used downstream remains the ORIGINAL (not N4). N4 is written only as
 ``mri_n4.nii.gz`` for elastix.
 
 Example:
-  python scripts/organizers/01_prepare.py \\
+  python scripts/pipeline/01_prepare.py \\
     --mri /path/mri.nii.gz --ct-br40 /path/ct_br40.nii.gz \\
     --out /path/to/CASE001/work --device gpu
 """
@@ -29,6 +29,8 @@ import SimpleITK as sitk
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
+
+from thorsynth_pp.masks import mri_fov_mask  # noqa: E402
 
 
 def to_image(arr: np.ndarray, ref: sitk.Image, dtype=np.uint8) -> sitk.Image:
@@ -86,19 +88,9 @@ def mri_n4(mri: sitk.Image, shrink: int = 4) -> sitk.Image:
     return img / sitk.Exp(log_bias)
 
 
-def mri_fov_mask(body: np.ndarray, edge_slices: int = 3) -> np.ndarray:
-    """Body mask with axial edge slices removed (FOV reliability)."""
-    fov = body.copy()
-    z = np.where(body.any(axis=(1, 2)))[0]
-    if edge_slices > 0 and len(z) > 2 * edge_slices:
-        fov[: z[0] + edge_slices] = 0
-        fov[z[-1] - edge_slices + 1 :] = 0
-    return fov
-
-
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--mri", required=True, help="Original MRI NIfTI (also kept for release)")
+    p.add_argument("--mri", required=True, help="Original MRI NIfTI (copied unchanged into --out)")
     p.add_argument("--ct-br40", required=True, help="Br40 / soft-kernel CT in HU")
     p.add_argument("--out", required=True, help="Work directory for this case")
     p.add_argument("--ct-seg", default=None, help="Existing TotalSegmentator body output dir (CT)")

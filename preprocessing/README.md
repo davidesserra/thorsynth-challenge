@@ -1,90 +1,156 @@
 # ThorSynth preprocessing
 
-How the [ThorSynth](https://thorsynth.github.io/) training pairs were built, tools to build your own training pairs from them, and the organizers' code to rebuild them.
+The released [ThorSynth](https://thorsynth.github.io/) data, and the organizers' recommended pipeline to turn the native training images into training pairs: crop, rigid alignment, anti-aliasing and resampling, optional deformable registration, masks. Every step may be changed or skipped; state your choices in your method description.
 
-## Released training data
+## Released data
 
-Each training case is a folder of NIfTI files on the **same grid**:
+### Training: native images
 
-| File | Content | Validation / test input |
-|------|---------|:---:|
-| `mri.nii.gz` | Dixon **water** MRI, cropped; intensities as acquired (no masking, bias-field correction or normalisation) | yes |
-| `mri_mask.nii.gz` | MRI mask: body within the MRI field of view, derived from the MRI only (uint8) | yes |
-| `ct_br40.nii.gz` | Soft-tissue kernel CT (Br40), rigidly aligned to the MRI | — |
-| `ct_bl60.nii.gz` | Lung kernel CT (Bl60), same rigid transform as Br40 | — |
-| `overlap_mask.nii.gz` | Where both MRI and CT have valid data: `mri_mask` ∩ registered CT body (uint8). Use it to restrict your loss | — |
+Nothing is registered, resampled, cropped or masked. MRI and CTs are **not aligned** and **not on a common grid**; each image keeps the header (origin, direction, spacing) of its acquisition.
 
-- **Same preparation in every split:** the MRI, its mask and the crop box are computed from the MRI only (crop = bounding box of `mri_mask` + 20 mm), so validation and test inputs are prepared exactly like the training ones.
-- **Grid:** the native MRI grid, not resampled to 1 mm. You may resample for training; submissions must match the geometry of the input MRI (size, spacing, origin, direction).
-- **CT values:** `int16` HU in [−1024, 3071]; −1024 outside `overlap_mask` (this also removes the CT table and body parts cut by the CT field of view).
-- **Registration:** rigid only. No deformable registration is applied to the training pairs.
+```text
+case_001/
+  mri.nii.gz       Dixon water MRI, full field of view, intensities as acquired
+  mri.json
+  ct_br40.nii.gz   photon-counting CT, soft-tissue kernel (Br40), native grid
+  ct_br40.json
+  ct_bl60.nii.gz   photon-counting CT, lung kernel (Bl60), native grid
+  ct_bl60.json
+case_002/
+  ...
+```
 
-## How the pairs were built
+- **JSON sidecars:** acquisition metadata of each image, an allowlist of technical DICOM tags (scanner, sequence or reconstruction parameters such as kernel, kVp, CTDIvol, echo and repetition times, slice thickness, pixel spacing). No identifiers, dates or demographics.
+- **Zenodo:** four zip files by image type, plus `checksums.sha256`. Each zip keeps the `case_XXX/` folders, so unzipping all of them into one folder gives the layout above.
+
+  | Zip | Contents |
+  |-----|----------|
+  | `thorsynth_train_mri.zip` | `case_*/mri.nii.gz` and all `case_*/*.json` |
+  | `thorsynth_train_ct_br40.zip` | `case_*/ct_br40.nii.gz` |
+  | `thorsynth_train_ct_bl60_part1.zip` | `ct_bl60.nii.gz` of `case_001`–`case_054` |
+  | `thorsynth_train_ct_bl60_part2.zip` | `ct_bl60.nii.gz` of `case_055`–`case_108` |
+
+  ```bash
+  sha256sum -c checksums.sha256
+  for z in thorsynth_train_*.zip; do unzip -q "$z" -d thorsynth_train; done
+  ```
+
+- Typical grids: MRI ≈ 0.86 × 0.86 × 3 mm; Br40 ≈ 0.65 mm in-plane, Bl60 ≈ 0.35–0.4 mm in-plane, ≈ 0.7 mm slices.
+
+### Validation and test: cropped MRI only
+
+`mri.nii.gz`: the Dixon water MRI, cropped by the organizers with the crop of this pipeline (bounding box of `mri_mask` + 20 mm), on its native grid, with values and pixel type unchanged (no masking, bias-field correction or normalisation). No masks. This MRI defines the geometry of your synthetic CT and the space where evaluation happens.
+
+## Recommended pipeline
 
 The MRI is always the **fixed** image; the CT is the moving image.
 
-1. **Prepare** (`01_prepare.py`) — bias-field correction (N4) of the MRI, used only to help registration; TotalSegmentator body masks on CT and MRI; CT outside the body set to −1024; MRI field-of-view mask.
-2. **Anti-alias** (`02a_antialias.py`) — the CTs are much finer than the MRI grid, so each CT is low-pass filtered in its own native space before resampling. Bl60 is resampled from its own native grid.
-3. **Register** (`02_register.sh`) — elastix rigid registration (mutual information, body masks); the same transform is applied to Br40, Bl60 and the CT body mask.
-4. **Finalize** (`03_finalize.py`) — MRI mask = MRI body ∩ MRI field of view; crop to it (+ 20 mm); overlap mask = MRI mask ∩ registered CT body; CT = −1024 outside the overlap mask.
+| Step | Script (`scripts/pipeline/`) | What it does |
+|------|------------------------------|--------------|
+| 1. Prepare | `01_prepare.py` | TotalSegmentator body masks on Br40 (`body`) and on the MRI (`body_mr`, run on an N4-corrected copy); CT clipped to [−1024, 3071] and set to −1024 outside the body (removes the CT table). N4 is used only to help registration and segmentation. |
+| 2. Anti-alias | `02a_antialias.py` | Gaussian low-pass of each CT in its own native space, so that resampling onto the coarser MRI grid does not alias fine detail and noise (strongest for Bl60). Bl60 is filtered and resampled from its own grid. |
+| 3. Register | `02_register.sh` | elastix rigid registration (mutual information, body masks), Br40 → MRI. The same transform is applied to Br40, Bl60 and the CT body mask, resampled onto the native MRI grid (linear for CTs, nearest neighbour for the mask). With `--deformable`, a B-spline registration follows the rigid one. |
+| 4. Finalize | `03_finalize.py` | `mri_mask`, crop, `overlap_mask`, CT targets (below). |
 
-Details, formulas and parameter files: [`docs/pipeline.md`](docs/pipeline.md).
+### Crop
 
-## Using your own registration
+The crop box is the bounding box of `mri_mask` plus 20 mm, computed **from the MRI only**. It is the code used for the validation and test MRIs, so your training MRIs get the same field of view as the inputs you will receive at inference. Because the box does not depend on the CTs, the pipeline applies it at the end, to the MRI and to the CTs already resampled onto the MRI grid: the result is the same as cropping the MRI first.
 
-The training pairs are only rigidly aligned: some non-rigid misalignment remains (breathing depth, heart, positioning). **You are free to use any registration** (or none) to build your training pairs, starting from the released files; state the one you used in your method description.
+### Masks and loss
 
-A ready-to-use example deforms a released pair with elastix (B-spline parameters adapted from SynthRAD2025, [`configs/elastix/bspline_synthrad_TH.txt`](configs/elastix/bspline_synthrad_TH.txt)):
+| Mask | Definition | Available |
+|------|------------|-----------|
+| `mri_mask` | MRI body (TotalSegmentator `body_trunc` ∪ `body_extremities`) within the MRI field of view (body without its first and last 3 axial slices) | derived from the MRI only; defines the crop of every split |
+| `overlap_mask` | `mri_mask` ∩ CT body after alignment to the MRI: body in both images, inside both fields of view, without the CT table | training only, after registration |
 
-```bash
-pip install -e preprocessing          # numpy, SimpleITK; elastix 5.x on PATH
-python preprocessing/scripts/participants/register_deformable.py \
-  --case /path/to/train/case_001 --out /path/to/my_pairs/case_001
-# optional: --param my_params.txt [more.txt ...]  (your own elastix parameter files)
+**Restrict your loss to `overlap_mask`.** The evaluation only uses voxels where a reference CT exists: Track 1 inside the overlap of the MRI and reference-CT body masks, Track 2 inside the lungs, and only where the two reference registrations agree. Outside `overlap_mask` the training CT has no MRI counterpart, or it was set to −1024 (CT table, body outside the CT field of view): a loss computed there teaches the model a border that does not exist in the MRI.
+
+By default the CT targets are set to −1024 outside `overlap_mask` (recommended); `--no-ct-masking` keeps the CT values there.
+
+The masks are also available as functions in `thorsynth_pp.masks` (`mri_mask`, `overlap_mask`, `ct_target`).
+
+### Outputs per case
+
+```text
+<output-root>/<case>/work/
+  final/rig/   mri, mri_mask, overlap_mask, ct_br40, ct_bl60   rigid pairs, cropped, on the MRI grid
+  final/def/   same after B-spline registration                 only with --deformable
+  reg/         elastix transform parameters
 ```
 
-It registers Br40 to the MRI (N4-corrected for the registration only) inside `overlap_mask`, applies the same deformation to Br40, Bl60 and `overlap_mask`, and writes them on the MRI grid next to the unchanged `mri.nii.gz`.
+CTs: `int16` HU in [−1024, 3071]. MRI: original values and pixel type.
 
-Things to keep in mind with any method:
+## Running it
 
-- **Restrict the similarity metric to `overlap_mask`.** Outside it the CT was set to −1024 (CT table, body parts outside the CT field of view): that border does not exist in the MRI and would mislead the registration.
-- **Warp `overlap_mask` with the same deformation** (nearest neighbour) and intersect it with `mri_mask`, so your loss uses the deformed valid region.
-- **Use the same deformation for both kernels:** Br40 and Bl60 come from the same acquisition.
-- **The released CTs are already resampled once** onto the MRI grid; deforming them interpolates them again, which slightly smooths fine texture (most visible in Bl60). Native CTs are not distributed at the moment.
-
-## Rebuilding pairs (organizers)
-
-Requires the native (non-released) images, Python ≥ 3.9, [elastix 5.x](https://github.com/SuperElastix/elastix/releases) (`elastix` and `transformix` on `PATH`) and [TotalSegmentator](https://github.com/wasserth/TotalSegmentator).
+Requires Python ≥ 3.9, [elastix 5.x](https://github.com/SuperElastix/elastix/releases) (`elastix` and `transformix` on `PATH`) and [TotalSegmentator](https://github.com/wasserth/TotalSegmentator) (a GPU is recommended).
 
 ```bash
 cd preprocessing
 python -m venv .venv && source .venv/bin/activate
-pip install -e ".[segmentation,dicom,dev]"
+pip install -e ".[segmentation,dev]"
 
-bash scripts/organizers/run_case.sh \
-  --case-id CASE001 \
-  --mri /path/to/mri.nii.gz \
-  --ct-br40 /path/to/ct_br40.nii.gz \
-  --ct-bl60 /path/to/ct_bl60.nii.gz \
-  --output-root /path/to/output \
-  --device gpu
-# → /path/to/output/CASE001/work/final/rig/
+# one case
+bash scripts/pipeline/run_case.sh --case-id case_001 \
+  --mri /data/thorsynth_train/case_001/mri.nii.gz \
+  --ct-br40 /data/thorsynth_train/case_001/ct_br40.nii.gz \
+  --ct-bl60 /data/thorsynth_train/case_001/ct_bl60.nii.gz \
+  --output-root /data/thorsynth_pairs --device gpu
+
+# the whole training set (or --cases case_001 case_002 ...)
+python scripts/pipeline/run_batch.py --dataset-root /data/thorsynth_train \
+  --output-root /data/thorsynth_pairs --log-file /data/thorsynth_pairs/batch.log
 ```
 
-Many cases: list them in a CSV (see [`examples/example_config.csv`](examples/example_config.csv)) and run `python scripts/organizers/batch_from_csv.py <config.csv>`.
+Options of `run_case.sh` (also accepted by `run_batch.py`):
 
-`--deformable` adds a B-spline registration after the rigid one, computed from the native images, and writes `final/def/`.
+| Option | Effect |
+|--------|--------|
+| `--deformable` | rigid + B-spline registration from the native images (parameters adapted from SynthRAD2025, [`configs/elastix/bspline_synthrad_TH.txt`](configs/elastix/bspline_synthrad_TH.txt)); writes `final/def/` next to `final/rig/`. The CTs are interpolated only once. Set `BSPLINE=<file>` to use your own B-spline parameters. |
+| `--no-antialias` | resample the CTs without low-pass filtering |
+| `--no-ct-masking` | keep CT values outside `overlap_mask` |
+| `--device` | TotalSegmentator device: `gpu`, `gpu:X`, `cpu` |
+
+Details, formulas and parameter files: [`docs/pipeline.md`](docs/pipeline.md).
+
+**Reproducibility.** TotalSegmentator is not bit-for-bit deterministic across runs and hardware: rerunning the pipeline can change the masks by a voxel at their borders, and therefore the crop box and the registration, by less than a millimetre. The validation and test MRIs were cropped once by the organizers and do not change.
+
+## Using your own registration
+
+Any registration may be used to build training pairs (or none); state it in your method description. Whatever you use:
+
+- **Restrict the similarity metric to the body** (e.g. `work/mri_body.nii.gz` and `work/ct_body.nii.gz` from step 1). Outside it the CT is −1024 (CT table removed): that border does not exist in the MRI and would mislead the registration.
+- **Use the same transform for both kernels:** Br40 and Bl60 come from the same acquisition.
+- **Warp the CT body mask with the same transform** (nearest neighbour) onto the MRI grid, then build `overlap_mask` and the masked CT targets with:
+
+  ```bash
+  python scripts/participants/make_overlap_mask.py \
+    --mri-mask /data/thorsynth_pairs/case_001/work/final/rig/mri_mask.nii.gz \
+    --ct-body my_reg/case_001/ct_body.nii.gz \
+    --ct my_reg/case_001/ct_br40.nii.gz my_reg/case_001/ct_bl60.nii.gz \
+    --out-dir my_pairs/case_001
+  ```
+
+  All inputs must be on the same grid as `mri_mask` (the script checks it).
+
+## Checking a submission
+
+Every synthetic CT must have the geometry of its input MRI (size, spacing, origin, direction):
+
+```bash
+python scripts/participants/check_submission_geometry.py --sct sCT.nii.gz --mri mri.nii.gz
+```
 
 ## Layout
 
 ```text
 configs/elastix/        rigid and B-spline parameter files
 docs/pipeline.md        pipeline details
-examples/               CSV templates (placeholder paths)
-scripts/participants/   check_submission_geometry, register_deformable
-scripts/organizers/     pipeline: convert_dicom, 01_prepare, 02a_antialias, 02_register, 03_finalize,
-                        run_case.sh, batch_from_csv, qc_case, package_release
-src/thorsynth_pp/       shared helpers (I/O, geometry, intensity, masks, validation)
+examples/               CSV template for run_batch.py --csv (placeholder paths)
+scripts/pipeline/       recommended pipeline: 01_prepare, 02a_antialias, 02_register.sh, 03_finalize,
+                        run_case.sh, run_batch.py
+scripts/participants/   make_overlap_mask, check_submission_geometry
+scripts/organizers/     convert_dicom, qc_case, package_release (validation/test inputs)
+src/thorsynth_pp/       shared helpers (crop, masks, I/O, geometry, intensity, validation)
 tests/                  unit tests on synthetic volumes (pytest)
 ```
 

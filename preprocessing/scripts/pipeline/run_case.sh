@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
 # Run prepare -> anti-alias -> register -> finalize for one case (generic paths).
 #
-# Default registration matches the public release: RIGID ONLY.
+# Default registration: RIGID ONLY.
 # Pass --deformable for rigid + B-spline (also writes final/def/).
 #
 # Usage:
-#   bash scripts/organizers/run_case.sh \
+#   bash scripts/pipeline/run_case.sh \
 #     --case-id CASE001 \
 #     --mri /path/mri.nii.gz \
 #     --ct-br40 /path/ct_br40.nii.gz \
 #     --ct-bl60 /path/ct_bl60.nii.gz \
 #     --output-root /path/to/preproc \
-#     [--device gpu] [--deformable] [--no-antialias]
+#     [--device gpu] [--deformable] [--no-antialias] [--no-ct-masking]
 #
 # Creates: <output-root>/<case-id>/work/ ... and final/rig/ [+ final/def/]
 set -euo pipefail
@@ -25,6 +25,7 @@ OUTPUT_ROOT=""
 DEVICE="gpu"
 RIGID_ONLY=1
 AA_FLAG=""
+FIN_FLAG=""
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -36,6 +37,7 @@ while [[ $# -gt 0 ]]; do
     --device) DEVICE="$2"; shift 2 ;;
     --deformable) RIGID_ONLY=0; shift ;;
     --no-antialias) AA_FLAG="--no-antialias"; shift ;;
+    --no-ct-masking) FIN_FLAG="--no-ct-masking"; shift ;;
     *) echo "Unknown arg: $1" >&2; exit 1 ;;
   esac
 done
@@ -65,7 +67,7 @@ else
   bash "$HERE/02_register.sh" "$WORK"
 fi
 
-"$PY" "$HERE/03_finalize.py" --case "$WORK"
+"$PY" "$HERE/03_finalize.py" --case "$WORK" $FIN_FLAG
 
 echo "Case $CASE_ID ready:"
 echo "  training candidates: $WORK/final/rig/"
