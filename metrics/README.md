@@ -2,9 +2,9 @@
 
 Reference implementation of the ThorSynth evaluation metrics (ISBI 2027).
 
-Use this package to score a synthetic CT against a reference CT **inside one
-evaluation mask**. Reference CT, mask and synthetic CT must already be on the
-same MRI grid.
+Use this package to score a synthetic CT against a reference CT on the MRI grid.
+
+Global metrics are computed inside the evaluation mask: body for Track 1, lung for Track 2.
 
 Official validation and test masks are not released. For local experiments on
 training data, provide your own mask.
