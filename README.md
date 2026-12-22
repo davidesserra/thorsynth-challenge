@@ -19,12 +19,14 @@ The training data are released in **native form**: the Dixon water MRI (full fie
      --sct /path/to/sCT.nii.gz --mri /path/to/input_mri.nii.gz
    ```
 
+5. **Metrics (reference):** MAE, |ME|, SSIM and per-ROI scores, plus report-only PSNR and Pearson. See [`metrics/README.md`](metrics/README.md).
+
 ## Contents
 
 | Path | Contents |
 |------|----------|
 | [`preprocessing/`](preprocessing/) | Recommended pipeline from the native images to training pairs (crop, rigid and optional deformable CT→MRI registration on the native MRI grid, masks), elastix parameter files, submission geometry checker |
-| `metrics/` | Image similarity and HU metrics — *coming soon* |
+| [`metrics/`](metrics/) | How metrics are computed on one mask (MAE, ME, SSIM; PSNR/Pearson report-only; ROI scores) |
 | `evaluation/` | Scoring and ranking — *coming soon* |
 
 ## Contact
